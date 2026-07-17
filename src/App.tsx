@@ -405,6 +405,14 @@ export default function App() {
               <span>{t('app.videoTelemetry')}</span>
             </button>
           </div>
+
+          <a
+            href="mailto:drfendiameen@kliacustoms.net"
+            className="flex items-center gap-2.5 px-3 py-2 text-xs text-slate-500 hover:text-cyber-cyan rounded transition hover:bg-slate-900/30"
+          >
+            <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            <span className="truncate">Creator</span>
+          </a>
         </div>
       </aside>
 
