@@ -1,0 +1,651 @@
+$ curl -s http://localhost:3000/src/App.tsx 2>&1 | findstr /N "." | findstr /C:"1:" /C:"2:" /C:"3:" /C:"4:" /C:"5:" /C:"6:" /C:"7:" /C:"8:" /C:"9:" /C:"10:" /C:"11:" /C:"12:" /C:"13:" /C:"14:" /C:"15:" /C:"16:" /C:"17:" /C:"18:" /C:"19:" /C:"20:"
+[exit 0]
+1:import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/App.tsx");import __vite__cjsImport0_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=a4978d01"; const jsxDEV = __vite__cjsImport0_react_jsxDevRuntime["jsxDEV"];
+2:var _s = $RefreshSig$();
+3:/**
+4:* @license
+5:* SPDX-License-Identifier: Apache-2.0
+6:*/
+7:import __vite__cjsImport1_react from "/node_modules/.vite/deps/react.js?v=a4978d01"; const useState = __vite__cjsImport1_react["useState"]; const useEffect = __vite__cjsImport1_react["useEffect"];
+8:import { motion, AnimatePresence } from "/node_modules/.vite/deps/motion_react.js?v=a4978d01";
+9:import {
+10:  Terminal,
+11:  Cpu,
+12:  Search,
+13:  Inbox,
+14:  Layers,
+15:  Bookmark,
+16:  HardDrive,
+17:  BarChart3,
+18:  ListChecks
+19:} from "/node_modules/.vite/deps/lucide-react.js?v=a4978d01";
+20:import { useT } from "/src/i18n/useTranslation.ts";
+21:import {
+22:  INITIAL_AGENTS,
+23:  INITIAL_CONNECTIONS,
+24:  MOCK_BUILDS,
+25:  MOCK_ISSUES,
+26:  MOCK_ACTIVE_LOOPS,
+27:  PROJECT_ACCENTS
+28:} from "/src/data/mockData.ts";
+29:import OrgChart from "/src/components/OrgChart.tsx";
+31:import BuildsPane from "/src/components/BuildsPane.tsx";
+32:import IssuesPane from "/src/components/IssuesPane.tsx";
+33:import ActivePane from "/src/components/ActivePane.tsx";
+34:import DashboardPane from "/src/components/DashboardPane.tsx";
+35:import CostsPane from "/src/components/CostsPane.tsx";
+36:import AgentWorkspace from "/src/components/AgentWorkspace.tsx";
+37:const getHeartbeatStyles = (health) => {
+38:  if (health >= 80) {
+39:    return {
+41:      "--pulse-shift-color": "#06b6d4",
+42:      "--pulse-glow-start": "rgba(16, 185, 129, 0.45)",
+43:      "--pulse-glow-end": "rgba(6, 182, 212, 0)",
+44:      "--pulse-duration": "2.2s"
+45:    };
+46:  } else if (health >= 50) {
+47:    return {
+48:      "--pulse-base-color": "#eab308",
+49:      "--pulse-shift-color": "#f97316",
+51:      "--pulse-glow-end": "rgba(249, 115, 22, 0)",
+52:      "--pulse-duration": "1.3s"
+53:    };
+54:  } else {
+55:    return {
+56:      "--pulse-base-color": "#ef4444",
+57:      "--pulse-shift-color": "#db2777",
+58:      "--pulse-glow-start": "rgba(239, 68, 68, 0.6)",
+59:      "--pulse-glow-end": "rgba(219, 39, 119, 0)",
+61:    };
+62:  }
+63:};
+64:export default function App() {
+65:  _s();
+66:  const { t, lang, toggleLang } = useT();
+67:  const [agents, setAgents] = useState(INITIAL_AGENTS);
+68:  const [connections, setConnections] = useState(INITIAL_CONNECTIONS);
+69:  const [builds, setBuilds] = useState(MOCK_BUILDS);
+71:  const [activeLoops, setActiveLoops] = useState(MOCK_ACTIVE_LOOPS);
+72:  const [activeWorkspace, setActiveWorkspace] = useState("mission");
+73:  const [activeTab, setActiveTab] = useState("org");
+74:  const [selectedAgentId, setSelectedAgentId] = useState(null);
+75:  const [searchQuery, setSearchQuery] = useState("");
+76:  const [currentProjectFilter, setCurrentProjectFilter] = useState(null);
+77:  const [activeSpecialistId, setActiveSpecialistId] = useState(null);
+78:  useEffect(() => {
+79:    const timer = setInterval(() => {
+81:        (prev) => prev.map((agent) => {
+82:          if (agent.status === "running") {
+83:            const healthDelta = Math.random() > 0.72 ? Math.random() > 0.5 ? 1 : -1 : 0;
+84:            const newHealth = Math.max(55, Math.min(100, agent.health + healthDelta));
+85:            const cpuDelta = (Math.random() - 0.5) * 6;
+86:            const newCpu = Math.max(10, Math.min(98, Number((agent.cpu + cpuDelta).toFixed(1))));
+87:            return {
+88:              ...agent,
+89:              health: newHealth,
+91:            };
+92:          } else if (agent.status === "idle") {
+93:            const healthDelta = Math.random() > 0.85 ? Math.random() > 0.5 ? 1 : -1 : 0;
+94:            const newHealth = Math.max(75, Math.min(99, agent.health + healthDelta));
+95:            return { ...agent, health: newHealth };
+96:          }
+97:          return agent;
+98:        })
+99:      );
+101:    return () => clearInterval(timer);
+102:  }, []);
+103:  const handleUpdateAgentStatus = (agentId, status) => {
+104:    setAgents(
+105:      (prev) => prev.map((agent) => {
+106:        if (agent.id === agentId) {
+107:          let updatedHealth = agent.health;
+108:          if (status === "failed") updatedHealth = 45;
+109:          if (status === "success") updatedHealth = 100;
+110:          if (status === "running") updatedHealth = Math.min(updatedHealth + 5, 100);
+111:          return { ...agent, status, health: updatedHealth };
+112:        }
+113:        return agent;
+114:      })
+115:    );
+116:  };
+117:  const handleIncrementTaskCount = (agentId) => {
+118:    setAgents(
+119:      (prev) => prev.map(
+120:        (agent) => agent.id === agentId ? { ...agent, tasksCount: agent.tasksCount + 1, tokensSpend: agent.tokensSpend + 45e3, cost: agent.cost + 0.35 } : agent
+121:      )
+122:    );
+123:  };
+124:  const handleTriggerBuild = (agentId) => {
+125:    const targetAgent = agents.find((a) => a.id === agentId);
+126:    if (!targetAgent) return;
+127:    const newBuild = {
+128:      id: `build-${Date.now().toString().slice(-2)}`,
+129:      agentId,
+131:      status: "success",
+132:      version: `v${(parseFloat(targetAgent.version || "1.0") + 0.1).toFixed(1)}`,
+133:      timestamp: "Just now",
+134:      trigger: "Manual Override Trigger",
+135:      commit: Math.random().toString(16).slice(2, 9),
+136:      duration: "18s",
+137:      logs: [
+138:        `[${(/* @__PURE__ */ new Date()).toLocaleTimeString()}] Triggering container build sequence...`,
+139:        `Packing ESM modules inside memory bounds`,
+141:        `Build complete! Sandbox VMs routed successfully to Port 3000.`
+142:      ]
+143:    };
+144:    setBuilds((prev) => [newBuild, ...prev]);
+145:  };
+146:  const handleToggleResolveIssue = (issueId) => {
+147:    setIssues(
+148:      (prev) => prev.map(
+149:        (issue) => issue.id === issueId ? { ...issue, status: issue.status === "resolved" ? "open" : "resolved" } : issue
+151:    );
+152:  };
+153:  const handleAddIssue = (newIssueData) => {
+154:    const newIssue = {
+155:      id: `ISS-${100 + issues.length + 1}`,
+156:      title: newIssueData.title || "Unknown event error block",
+157:      agentId: newIssueData.agentId || "claude",
+158:      status: "open",
+159:      priority: newIssueData.priority || "medium",
+161:      createdAt: "Just now"
+162:    };
+163:    setIssues((prev) => [newIssue, ...prev]);
+164:  };
+165:  const filteredProjects = currentProjectFilter ? issues.filter((i) => i.project === currentProjectFilter) : issues;
+166:  return /* @__PURE__ */ jsxDEV("div", { className: "flex h-screen w-screen bg-cyber-bg text-slate-100 overflow-hidden font-sans select-none", children: [
+167:    /* @__PURE__ */ jsxDEV("aside", { className: "w-64 bg-cyber-side backdrop-blur-xl border-r border-slate-800/60 flex flex-col justify-between shrink-0 font-mono", children: [
+168:      /* @__PURE__ */ jsxDEV("div", { className: "flex flex-col", children: [
+169:        /* @__PURE__ */ jsxDEV("div", { className: "px-5 py-5 flex items-center justify-between border-b border-slate-800/60 bg-[#020617]/50", children: [
+171:            /* @__PURE__ */ jsxDEV("div", { className: "w-8 h-8 rounded bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-[0_0_15px_rgba(6,182,212,0.4)] shrink-0", children: /* @__PURE__ */ jsxDEV("svg", { viewBox: "0 0 24 24", className: "w-5 h-5 text-white", fill: "none", stroke: "currentColor", strokeWidth: "2.5", children: /* @__PURE__ */ jsxDEV("path", { d: "M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" }, void 0, false, {
+172:              fileName: "D:/agenticOS/src/App.tsx",
+173:              lineNumber: 209,
+174:              columnNumber: 125
+175:            }, this) }, void 0, false, {
+176:              fileName: "D:/agenticOS/src/App.tsx",
+177:              lineNumber: 209,
+178:              columnNumber: 17
+179:            }, this) }, void 0, false, {
+181:              lineNumber: 208,
+182:              columnNumber: 15
+183:            }, this),
+184:            /* @__PURE__ */ jsxDEV("div", { children: [
+185:              /* @__PURE__ */ jsxDEV("h1", { className: "font-display font-black text-sm tracking-wider text-slate-100 uppercase leading-none", children: [
+186:                "Agentic ",
+187:                /* @__PURE__ */ jsxDEV("span", { className: "text-cyan-400", children: "OS" }, void 0, false, {
+188:                  fileName: "D:/agenticOS/src/App.tsx",
+189:                  lineNumber: 212,
+191:                }, this)
+192:              ] }, void 0, true, {
+193:                fileName: "D:/agenticOS/src/App.tsx",
+194:                lineNumber: 212,
+195:                columnNumber: 17
+196:              }, this),
+197:              /* @__PURE__ */ jsxDEV("p", { className: "text-[8px] text-slate-500 uppercase tracking-widest mt-1", children: t("app.statusLive") }, void 0, false, {
+198:                fileName: "D:/agenticOS/src/App.tsx",
+199:                lineNumber: 213,
+201:              }, this)
+202:            ] }, void 0, true, {
+203:              fileName: "D:/agenticOS/src/App.tsx",
+204:              lineNumber: 211,
+205:              columnNumber: 15
+206:            }, this)
+207:          ] }, void 0, true, {
+208:            fileName: "D:/agenticOS/src/App.tsx",
+209:            lineNumber: 207,
+210:            columnNumber: 13
+211:          }, this),
+212:          /* @__PURE__ */ jsxDEV("div", { className: "flex items-center gap-2", children: [
+213:            /* @__PURE__ */ jsxDEV(
+214:              "button",
+215:              {
+216:                onClick: toggleLang,
+217:                title: t("lang.tooltip"),
+218:                className: "text-[10px] font-mono font-bold text-slate-400 hover:text-cyber-cyan bg-slate-900/60 hover:bg-slate-800 border border-slate-800 hover:border-cyber-cyan/40 px-2 py-1 rounded transition",
+219:                children: t("lang.toggle")
+220:              },
+221:              void 0,
+222:              false,
+223:              {
+224:                fileName: "D:/agenticOS/src/App.tsx",
+225:                lineNumber: 217,
+226:                columnNumber: 15
+227:              },
+228:              this
+229:            ),
+231:              fileName: "D:/agenticOS/src/App.tsx",
+232:              lineNumber: 224,
+233:              columnNumber: 15
+234:            }, this)
+235:          ] }, void 0, true, {
+236:            fileName: "D:/agenticOS/src/App.tsx",
+237:            lineNumber: 216,
+238:            columnNumber: 13
+239:          }, this)
+241:          fileName: "D:/agenticOS/src/App.tsx",
+242:          lineNumber: 206,
+243:          columnNumber: 11
+244:        }, this),
+245:        /* @__PURE__ */ jsxDEV("div", { className: "px-4 py-3", children: [
+246:          /* @__PURE__ */ jsxDEV("span", { className: "block text-[10px] text-slate-500 uppercase tracking-widest font-bold mb-2 px-1", children: t("app.workspace") }, void 0, false, {
+247:            fileName: "D:/agenticOS/src/App.tsx",
+248:            lineNumber: 230,
+249:            columnNumber: 13
+251:          /* @__PURE__ */ jsxDEV("div", { className: "space-y-1", children: [
+252:            /* @__PURE__ */ jsxDEV(
+253:              "button",
+254:              {
+255:                onClick: () => {
+256:                  setActiveWorkspace("mission");
+257:                  setActiveSpecialistId(null);
+258:                },
+259:                className: `w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-left transition ${activeWorkspace === "mission" && !activeSpecialistId ? "bg-cyber-panel text-white border-l-2 border-cyber-cyan glow-cyan" : "text-slate-400 hover:text-white hover:bg-slate-900/40"}`,
+261:                  /* @__PURE__ */ jsxDEV(Layers, { className: `w-3.5 h-3.5 ${activeWorkspace === "mission" && !activeSpecialistId ? "text-cyber-cyan" : ""}` }, void 0, false, {
+262:                    fileName: "D:/agenticOS/src/App.tsx",
+263:                    lineNumber: 243,
+264:                    columnNumber: 17
+265:                  }, this),
+266:                  /* @__PURE__ */ jsxDEV("span", { children: t("app.missionControl") }, void 0, false, {
+267:                    fileName: "D:/agenticOS/src/App.tsx",
+268:                    lineNumber: 244,
+269:                    columnNumber: 17
+271:                ]
+272:              },
+273:              void 0,
+274:              true,
+275:              {
+276:                fileName: "D:/agenticOS/src/App.tsx",
+277:                lineNumber: 232,
+278:                columnNumber: 15
+279:              },
+281:            ),
+282:            /* @__PURE__ */ jsxDEV(
+283:              "button",
+284:              {
+285:                onClick: () => {
+286:                  setActiveWorkspace("paperclip");
+287:                  setActiveSpecialistId(null);
+288:                },
+289:                className: `w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-left transition ${activeWorkspace === "paperclip" && !activeSpecialistId ? "bg-cyber-panel text-white border-l-2 border-cyber-pink glow-pink" : "text-slate-400 hover:text-white hover:bg-slate-900/40"}`,
+291:                  /* @__PURE__ */ jsxDEV(Bookmark, { className: `w-3.5 h-3.5 ${activeWorkspace === "paperclip" && !activeSpecialistId ? "text-cyber-pink" : ""}` }, void 0, false, {
+292:                    fileName: "D:/agenticOS/src/App.tsx",
+293:                    lineNumber: 258,
+294:                    columnNumber: 17
+295:                  }, this),
+296:                  /* @__PURE__ */ jsxDEV("span", { children: "Paperclip DB" }, void 0, false, {
+297:                    fileName: "D:/agenticOS/src/App.tsx",
+298:                    lineNumber: 259,
+299:                    columnNumber: 17
+301:                ]
+302:              },
+303:              void 0,
+304:              true,
+305:              {
+306:                fileName: "D:/agenticOS/src/App.tsx",
+307:                lineNumber: 247,
+308:                columnNumber: 15
+309:              },
+310:              this
+311:            ),
+312:            /* @__PURE__ */ jsxDEV(
+313:              "button",
+314:              {
+315:                onClick: () => {
+316:                  setActiveWorkspace("mastermind");
+317:                  setActiveSpecialistId(null);
+318:                },
+319:                className: `w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-left transition ${activeWorkspace === "mastermind" && !activeSpecialistId ? "bg-cyber-panel text-white border-l-2 border-cyber-violet glow-violet" : "text-slate-400 hover:text-white hover:bg-slate-900/40"}`,
+320:                children: [
+321:                  /* @__PURE__ */ jsxDEV(Cpu, { className: `w-3.5 h-3.5 ${activeWorkspace === "mastermind" && !activeSpecialistId ? "text-cyber-violet" : ""}` }, void 0, false, {
+322:                    fileName: "D:/agenticOS/src/App.tsx",
+323:                    lineNumber: 273,
+324:                    columnNumber: 17
+325:                  }, this),
+326:                  /* @__PURE__ */ jsxDEV("span", { children: t("app.agentMastermind") }, void 0, false, {
+327:                    fileName: "D:/agenticOS/src/App.tsx",
+328:                    lineNumber: 274,
+329:                    columnNumber: 17
+331:                ]
+332:              },
+333:              void 0,
+334:              true,
+335:              {
+336:                fileName: "D:/agenticOS/src/App.tsx",
+337:                lineNumber: 262,
+338:                columnNumber: 15
+339:              },
+341:            )
+342:          ] }, void 0, true, {
+343:            fileName: "D:/agenticOS/src/App.tsx",
+344:            lineNumber: 231,
+345:            columnNumber: 13
+346:          }, this)
+347:        ] }, void 0, true, {
+348:          fileName: "D:/agenticOS/src/App.tsx",
+349:          lineNumber: 229,
+351:        }, this),
+352:        /* @__PURE__ */ jsxDEV("div", { className: "px-4 py-3", children: [
+353:          /* @__PURE__ */ jsxDEV("span", { className: "block text-[10px] text-slate-500 uppercase tracking-widest font-bold mb-2 px-1", children: t("app.agents") }, void 0, false, {
+354:            fileName: "D:/agenticOS/src/App.tsx",
+355:            lineNumber: 281,
+356:            columnNumber: 13
+357:          }, this),
+358:          /* @__PURE__ */ jsxDEV("div", { className: "space-y-1.5 max-h-56 overflow-y-auto pr-1", children: agents.map((agent) => {
+359:            const isActive = activeSpecialistId === agent.id;
+361:              "button",
+362:              {
+363:                onClick: () => {
+364:                  setActiveSpecialistId(agent.id);
+365:                  setSelectedAgentId(agent.id);
+366:                },
+367:                className: `w-full flex items-center justify-between px-2 py-1.5 rounded-lg transition text-left text-xs ${isActive ? "bg-cyber-panel-light/80 text-white shadow-sm border border-slate-700/60" : "text-slate-400 hover:text-white hover:bg-slate-900/30"}`,
+368:                children: [
+369:                  /* @__PURE__ */ jsxDEV("div", { className: "flex items-center gap-2.5 min-w-0", children: [
+371:                      fileName: "D:/agenticOS/src/App.tsx",
+372:                      lineNumber: 300,
+373:                      columnNumber: 23
+374:                    }, this),
+375:                    /* @__PURE__ */ jsxDEV("div", { className: "flex flex-col min-w-0", children: [
+376:                      /* @__PURE__ */ jsxDEV("span", { className: "truncate font-sans font-medium leading-tight", children: agent.name }, void 0, false, {
+377:                        fileName: "D:/agenticOS/src/App.tsx",
+378:                        lineNumber: 304,
+379:                        columnNumber: 25
+381:                      /* @__PURE__ */ jsxDEV("span", { className: "font-mono text-[8px] text-slate-500 uppercase tracking-wider block leading-none mt-0.5", children: [
+382:                        agent.status,
+383:                        " • ",
+384:                        agent.health,
+385:                        "%"
+386:                      ] }, void 0, true, {
+387:                        fileName: "D:/agenticOS/src/App.tsx",
+388:                        lineNumber: 305,
+389:                        columnNumber: 25
+391:                    ] }, void 0, true, {
+392:                      fileName: "D:/agenticOS/src/App.tsx",
+393:                      lineNumber: 303,
+394:                      columnNumber: 23
+395:                    }, this)
+396:                  ] }, void 0, true, {
+397:                    fileName: "D:/agenticOS/src/App.tsx",
+398:                    lineNumber: 299,
+399:                    columnNumber: 21
+401:                  /* @__PURE__ */ jsxDEV(
+402:                    "span",
+403:                    {
+404:                      className: "w-1.5 h-1.5 rounded-full shrink-0 heartbeat-active inline-block",
+405:                      style: getHeartbeatStyles(agent.health),
+406:                      title: `Agent Health Score: ${agent.health}%`
+407:                    },
+408:                    void 0,
+409:                    false,
+410:                    {
+411:                      fileName: "D:/agenticOS/src/App.tsx",
+412:                      lineNumber: 311,
+413:                      columnNumber: 21
+414:                    },
+415:                    this
+416:                  )
+417:                ]
+418:              },
+419:              agent.id,
+420:              true,
+421:              {
+422:                fileName: "D:/agenticOS/src/App.tsx",
+423:                lineNumber: 287,
+424:                columnNumber: 19
+425:              },
+426:              this
+427:            );
+428:          }) }, void 0, false, {
+429:            fileName: "D:/agenticOS/src/App.tsx",
+431:            columnNumber: 13
+432:          }, this)
+433:        ] }, void 0, true, {
+434:          fileName: "D:/agenticOS/src/App.tsx",
+435:          lineNumber: 280,
+436:          columnNumber: 11
+437:        }, this)
+438:      ] }, void 0, true, {
+439:        fileName: "D:/agenticOS/src/App.tsx",
+441:        columnNumber: 9
+442:      }, this),
+443:      /* @__PURE__ */ jsxDEV("div", { className: "p-4 border-t border-slate-950 bg-slate-950/20 space-y-2", children: [
+444:        /* @__PURE__ */ jsxDEV("span", { className: "block text-[10px] text-slate-500 uppercase tracking-widest font-bold px-1", children: t("app.self") }, void 0, false, {
+445:          fileName: "D:/agenticOS/src/App.tsx",
+446:          lineNumber: 325,
+447:          columnNumber: 11
+448:        }, this),
+449:        /* @__PURE__ */ jsxDEV("div", { className: "space-y-0.5 text-xs text-slate-400", children: [
+451:            /* @__PURE__ */ jsxDEV("span", { className: "w-1.5 h-1.5 bg-cyber-cyan rounded-full" }, void 0, false, {
+452:              fileName: "D:/agenticOS/src/App.tsx",
+453:              lineNumber: 329,
+454:              columnNumber: 15
+455:            }, this),
+456:            /* @__PURE__ */ jsxDEV("span", { children: t("app.pipelineChecks") }, void 0, false, {
+457:              fileName: "D:/agenticOS/src/App.tsx",
+458:              lineNumber: 330,
+459:              columnNumber: 15
+461:          ] }, void 0, true, {
+462:            fileName: "D:/agenticOS/src/App.tsx",
+463:            lineNumber: 328,
+464:            columnNumber: 13
+465:          }, this),
+466:          /* @__PURE__ */ jsxDEV("div", { className: "flex items-center gap-2.5 px-3 py-1.5 hover:text-white rounded cursor-pointer transition", children: [
+467:            /* @__PURE__ */ jsxDEV("span", { className: "w-1.5 h-1.5 bg-cyber-pink rounded-full" }, void 0, false, {
+468:              fileName: "D:/agenticOS/src/App.tsx",
+469:              lineNumber: 333,
+471:            }, this),
+472:            /* @__PURE__ */ jsxDEV("span", { children: t("app.seoAnalytics") }, void 0, false, {
+473:              fileName: "D:/agenticOS/src/App.tsx",
+474:              lineNumber: 334,
+475:              columnNumber: 15
+476:            }, this)
+477:          ] }, void 0, true, {
+478:            fileName: "D:/agenticOS/src/App.tsx",
+479:            lineNumber: 332,
+481:          }, this),
+482:          /* @__PURE__ */ jsxDEV("div", { className: "flex items-center gap-2.5 px-3 py-1.5 hover:text-white rounded cursor-pointer transition", children: [
+483:            /* @__PURE__ */ jsxDEV("span", { className: "w-1.5 h-1.5 bg-cyber-violet rounded-full" }, void 0, false, {
+484:              fileName: "D:/agenticOS/src/App.tsx",
+485:              lineNumber: 337,
+486:              columnNumber: 15
+487:            }, this),
+488:            /* @__PURE__ */ jsxDEV("span", { children: t("app.videoTelemetry") }, void 0, false, {
+489:              fileName: "D:/agenticOS/src/App.tsx",
+491:              columnNumber: 15
+492:            }, this)
+493:          ] }, void 0, true, {
+494:            fileName: "D:/agenticOS/src/App.tsx",
+495:            lineNumber: 336,
+496:            columnNumber: 13
+497:          }, this)
+498:        ] }, void 0, true, {
+499:          fileName: "D:/agenticOS/src/App.tsx",
+501:          columnNumber: 11
+502:        }, this)
+503:      ] }, void 0, true, {
+504:        fileName: "D:/agenticOS/src/App.tsx",
+505:        lineNumber: 324,
+506:        columnNumber: 9
+507:      }, this)
+508:    ] }, void 0, true, {
+509:      fileName: "D:/agenticOS/src/App.tsx",
+510:      lineNumber: 203,
+511:      columnNumber: 7
+512:    }, this),
+513:    /* @__PURE__ */ jsxDEV("section", { className: "w-64 bg-slate-950/60 border-r border-slate-900/60 flex flex-col shrink-0 font-mono", children: [
+514:      /* @__PURE__ */ jsxDEV("div", { className: "p-3 border-b border-slate-950/80 bg-slate-950/30", children: [
+515:        /* @__PURE__ */ jsxDEV("div", { className: "flex items-center justify-between mb-2", children: [
+516:          /* @__PURE__ */ jsxDEV("span", { className: "text-xs font-bold text-white uppercase tracking-wider font-display", children: t("app.goldieLabs") }, void 0, false, {
+517:            fileName: "D:/agenticOS/src/App.tsx",
+518:            lineNumber: 351,
+519:            columnNumber: 13
+520:          }, this),
+521:          /* @__PURE__ */ jsxDEV("span", { className: "text-[10px] text-slate-500 font-mono", children: t("app.labsA") }, void 0, false, {
+522:            fileName: "D:/agenticOS/src/App.tsx",
+523:            lineNumber: 352,
+524:            columnNumber: 13
+525:          }, this)
+526:        ] }, void 0, true, {
+527:          fileName: "D:/agenticOS/src/App.tsx",
+528:          lineNumber: 350,
+529:          columnNumber: 11
+531:        /* @__PURE__ */ jsxDEV("div", { className: "relative", children: [
+532:          /* @__PURE__ */ jsxDEV(Search, { className: "absolute left-2 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-slate-500" }, void 0, false, {
+533:            fileName: "D:/agenticOS/src/App.tsx",
+534:            lineNumber: 356,
+535:            columnNumber: 13
+536:          }, this),
+537:          /* @__PURE__ */ jsxDEV(
+538:            "input",
+539:            {
+541:              placeholder: t("app.searchPlaceholder"),
+542:              value: searchQuery,
+543:              onChange: (e) => setSearchQuery(e.target.value),
+544:              className: "w-full bg-slate-900 border border-slate-800/80 rounded-lg pl-8 pr-3 py-1.5 text-[11px] text-slate-300 placeholder-slate-500 focus:outline-none focus:border-cyber-cyan/30"
+545:            },
+546:            void 0,
+547:            false,
+548:            {
+549:              fileName: "D:/agenticOS/src/App.tsx",
+551:              columnNumber: 13
+552:            },
+553:            this
+554:          )
+555:        ] }, void 0, true, {
+556:          fileName: "D:/agenticOS/src/App.tsx",
+557:          lineNumber: 355,
+558:          columnNumber: 11
+559:        }, this)
+561:        fileName: "D:/agenticOS/src/App.tsx",
+562:        lineNumber: 349,
+563:        columnNumber: 9
+564:      }, this),
+565:      /* @__PURE__ */ jsxDEV("div", { className: "p-3 border-b border-slate-950/60 space-y-1", children: [
+566:        /* @__PURE__ */ jsxDEV(
+567:          "button",
+568:          {
+569:            onClick: () => {
+571:              setActiveTab("issues");
+572:            },
+573:            className: "w-full flex items-center justify-between px-2 py-1.5 hover:bg-slate-900/40 rounded text-xs text-slate-400 hover:text-white text-left transition",
+574:            children: /* @__PURE__ */ jsxDEV("div", { className: "flex items-center gap-2", children: [
+575:              /* @__PURE__ */ jsxDEV(ListChecks, { className: "w-3.5 h-3.5 text-slate-500" }, void 0, false, {
+576:                fileName: "D:/agenticOS/src/App.tsx",
+577:                lineNumber: 377,
+578:                columnNumber: 15
+579:              }, this),
+581:                fileName: "D:/agenticOS/src/App.tsx",
+582:                lineNumber: 378,
+583:                columnNumber: 15
+584:              }, this)
+585:            ] }, void 0, true, {
+586:              fileName: "D:/agenticOS/src/App.tsx",
+587:              lineNumber: 376,
+588:              columnNumber: 13
+589:            }, this)
+591:          void 0,
+592:          false,
+593:          {
+594:            fileName: "D:/agenticOS/src/App.tsx",
+595:            lineNumber: 369,
+596:            columnNumber: 11
+597:          },
+598:          this
+599:        ),
+601:          "button",
+602:          {
+603:            onClick: () => {
+604:              setActiveWorkspace("mission");
+605:              setActiveTab("dashboard");
+606:            },
+607:            className: "w-full flex items-center justify-between px-2 py-1.5 hover:bg-slate-900/40 rounded text-xs text-slate-400 hover:text-white text-left transition",
+608:            children: /* @__PURE__ */ jsxDEV("div", { className: "flex items-center gap-2", children: [
+609:              /* @__PURE__ */ jsxDEV(BarChart3, { className: "w-3.5 h-3.5 text-slate-500" }, void 0, false, {
+610:                fileName: "D:/agenticOS/src/App.tsx",
+611:                lineNumber: 390,
+612:                columnNumber: 15
+613:              }, this),
+614:              /* @__PURE__ */ jsxDEV("span", { className: "font-sans", children: t("app.dashboard") }, void 0, false, {
+615:                fileName: "D:/agenticOS/src/App.tsx",
+616:                lineNumber: 391,
+617:                columnNumber: 15
+618:              }, this)
+619:            ] }, void 0, true, {
+620:              fileName: "D:/agenticOS/src/App.tsx",
+621:              lineNumber: 389,
+622:              columnNumber: 13
+623:            }, this)
+624:          },
+625:          void 0,
+626:          false,
+627:          {
+628:            fileName: "D:/agenticOS/src/App.tsx",
+629:            lineNumber: 382,
+631:          },
+632:          this
+633:        ),
+634:        /* @__PURE__ */ jsxDEV("div", { className: "flex items-center justify-between px-2 py-1.5 hover:bg-slate-900/40 rounded text-xs text-slate-400 hover:text-white cursor-pointer transition", children: [
+635:          /* @__PURE__ */ jsxDEV("div", { className: "flex items-center gap-2", children: [
+636:            /* @__PURE__ */ jsxDEV(Inbox, { className: "w-3.5 h-3.5 text-slate-500" }, void 0, false, {
+637:              fileName: "D:/agenticOS/src/App.tsx",
+638:              lineNumber: 397,
+639:              columnNumber: 15
+641:            /* @__PURE__ */ jsxDEV("span", { className: "font-sans", children: t("app.inbox") }, void 0, false, {
+642:              fileName: "D:/agenticOS/src/App.tsx",
+643:              lineNumber: 398,
+644:              columnNumber: 15
+645:            }, this)
+646:          ] }, void 0, true, {
+647:            fileName: "D:/agenticOS/src/App.tsx",
+648:            lineNumber: 396,
+649:            columnNumber: 13
+651:          /* @__PURE__ */ jsxDEV("span", { className: "text-[9px] bg-cyber-pink text-white px-1.5 py-0.2 rounded-full font-bold", children: "2" }, void 0, false, {
+652:            fileName: "D:/agenticOS/src/App.tsx",
+653:            lineNumber: 400,
+654:            columnNumber: 13
+655:          }, this)
+656:        ] }, void 0, true, {
+657:          fileName: "D:/agenticOS/src/App.tsx",
+658:          lineNumber: 395,
+659:          columnNumber: 11
+661:      ] }, void 0, true, {
+662:        fileName: "D:/agenticOS/src/App.tsx",
+663:        lineNumber: 368,
+664:        columnNumber: 9
+665:      }, this),
+666:      /* @__PURE__ */ jsxDEV("div", { className: "p-3 border-b border-slate-950/60", children: [
+667:        /* @__PURE__ */ jsxDEV("span", { className: "block text-[9px] text-slate-500 uppercase tracking-widest font-bold mb-2 px-1", children: t("app.views") }, void 0, false, {
+668:          fileName: "D:/agenticOS/src/App.tsx",
+669:          lineNumber: 406,
+671:        }, this),
+672:        /* @__PURE__ */ jsxDEV("div", { className: "space-y-0.5", children: [
+673:          /* @__PURE__ */ jsxDEV(
+674:            "div",
+675:            {
+676:              onClick: () => {
+677:                setActiveWorkspace("mission");
+678:                setActiveTab("issues");
+679:              },
+681:              children: [
+682:                /* @__PURE__ */ jsxDEV("span", { className: "w-1.5 h-1.5 bg-red-400 rounded-full" }, void 0, false, {
+683:                  fileName: "D:/agenticOS/src/App.tsx",
+684:                  lineNumber: 415,
+685:                  columnNumber: 15
+686:                }, this),
+687:                /* @__PURE__ */ jsxDEV("span", { className: "font-sans", children: t("app.loggedIssues") }, void 0, false, {
+688:                  fileName: "D:/agenticOS/src/App.tsx",
+689:                  lineNumber: 416,
+691:                }, this)
+692:              ]
+693:            },
+694:            void 0,
+695:            true,
+696:            {
+697:              fileName: "D:/agenticOS/src/App.tsx",
+698:              lineNumber: 408,
+699:              columnNumber: 13
+701:            this
+702:          ),
+703: 
+
+[… truncated 114798 chars …]
