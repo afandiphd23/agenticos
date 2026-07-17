@@ -7,7 +7,9 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3001;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 
-app.use(cors({ origin: process.env.CORS_ORIGIN || 'http://localhost:3000' }));
+app.use(cors({
+  origin: process.env.CORS_ORIGIN || (process.env.VERCEL ? '*' : 'http://localhost:3000'),
+}));
 app.use(express.json());
 
 let genAI: GoogleGenAI | null = null;
@@ -229,13 +231,19 @@ app.get('/api/hermes/telemetry', (_req, res) => {
 });
 
 app.post('/api/hermes/configure', (req, res) => {
-  const { apiKey } = req.body;
-  if (!apiKey) {
-    res.status(400).json({ error: 'apiKey is required' });
-    return;
+  try {
+    const { apiKey } = req.body;
+    if (!apiKey) {
+      res.status(400).json({ error: 'apiKey is required' });
+      return;
+    }
+    genAI = new GoogleGenAI({ apiKey });
+    res.json({ status: 'configured', geminiConfigured: true });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error('Configure error:', msg);
+    res.status(500).json({ error: 'Failed to configure API key', details: msg });
   }
-  genAI = new GoogleGenAI({ apiKey });
-  res.json({ status: 'configured', geminiConfigured: true });
 });
 
 app.get('/api/hermes/config', (_req, res) => {
@@ -276,6 +284,11 @@ app.get('/api/hermes/pulse', (req, res) => {
       timestamp: new Date().toISOString(),
     });
   }
+});
+
+app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error('Unhandled error:', err.message);
+  res.status(500).json({ error: 'Internal server error' });
 });
 
 export { app };
