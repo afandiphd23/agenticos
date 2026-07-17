@@ -278,7 +278,11 @@ app.get('/api/hermes/pulse', (req, res) => {
   }
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Hermes message broker running on port ${PORT}`);
-  console.log(`Gemini API: ${genAI ? 'CONFIGURED' : 'NOT CONFIGURED (offline mode)'}`);
-});
+export { app };
+
+if (!process.env.VERCEL) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Hermes message broker running on port ${PORT}`);
+    console.log(`Gemini API: ${genAI ? 'CONFIGURED' : 'NOT CONFIGURED (offline mode)'}`);
+  });
+}

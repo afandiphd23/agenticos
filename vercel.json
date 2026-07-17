@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/api/hermes/(.*)", "destination": "/api/hermes" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
