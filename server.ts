@@ -304,7 +304,9 @@ app.get('/api/hermes/telemetry', (_req, res) => {
 
 app.post('/api/hermes/configure', (req, res) => {
   try {
-    const { apiKey, provider } = req.body;
+    const body = req.body;
+    console.log('Configure request body:', JSON.stringify(body));
+    const { apiKey, provider } = body || {};
     if (!apiKey) {
       res.status(400).json({ error: 'apiKey is required' });
       return;
@@ -328,7 +330,9 @@ app.post('/api/hermes/configure', (req, res) => {
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
+    const stack = err instanceof Error ? err.stack : '';
     console.error('Configure error:', msg);
+    console.error('Configure stack:', stack);
     res.status(500).json({ error: 'Failed to configure API key', details: msg });
   }
 });
