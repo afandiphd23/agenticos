@@ -1,6 +1,6 @@
 import express from 'express';
 import cors from 'cors';
-import 'dotenv/config';
+import dotenv from 'dotenv';
 
 type Provider = 'gemini' | 'kimi';
 
@@ -407,6 +407,7 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
 export { app };
 
 if (!process.env.VERCEL) {
+  dotenv.config();
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Hermes message broker running on port ${PORT}`);
     console.log(`Gemini API: ${providerState.gemini.configured ? 'CONFIGURED' : 'NOT CONFIGURED (offline mode)'}`);
