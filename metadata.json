@@ -2,5 +2,5 @@
   "name": "Agentic OS",
   "description": "An advanced developer workspace and agent hierarchy control center, showcasing real-time status, tasks, and connection mappings of active agents.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API", "MAJOR_CAPABILITY_SERVER_SIDE_OPENAI_COMPATIBLE"]
 }

@@ -39,7 +39,7 @@ export const INITIAL_AGENTS: Agent[] = [
     memory: '256 MB',
     tokensSpend: 1354000,
     cost: 40.62,
-    model: 'claude-3-5-sonnet',
+    model: 'kimi-k3.0',
     systemPrompt: 'You are the lead engineering agent. Specialize in structured code generation, critical architectural audits, and executing logic-heavy refactoring chains.'
   },
   {
@@ -166,7 +166,7 @@ export const INITIAL_AGENTS: Agent[] = [
     memory: '192 MB',
     tokensSpend: 840000,
     cost: 12.60,
-    model: 'reasonix-o1',
+    model: 'kimi-k3.0',
     systemPrompt: 'Perform tree-of-thought analysis, refine code segments iteratively, and produce deep logic structures prior to deployment execution.'
   },
   {
@@ -382,7 +382,7 @@ export const INITIAL_AGENTS: Agent[] = [
     memory: '88 MB',
     tokensSpend: 290000,
     cost: 2.32,
-    model: 'makmal-eksperimen-v1',
+    model: 'kimi-k3.0',
     systemPrompt: 'Anda adalah ejen makmal pintar. Jalankan eksperimen, uji hipotesis, analisis data penyelidikan, dan hasilkan laporan saintifik. Bertindak sebagai makmal digital untuk inovasi dan penemuan.'
   }
 ];

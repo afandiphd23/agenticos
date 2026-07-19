@@ -5,4 +5,5 @@ export type {
   AgentDirective,
   AgentResponse,
   HermesPulse,
+  ApiProvider,
 } from './types';

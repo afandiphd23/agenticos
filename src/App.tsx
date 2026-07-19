@@ -87,6 +87,7 @@ export default function App() {
   const [activeSpecialistId, setActiveSpecialistId] = useState<string | null>(null);
   const [showApiKeyModal, setShowApiKeyModal] = useState(false);
   const [geminiConfigured, setGeminiConfigured] = useState(false);
+  const [kimiConfigured, setKimiConfigured] = useState(false);
 
   // Real-time active status & health telemetry fluctuation loop
   useEffect(() => {
@@ -123,6 +124,7 @@ export default function App() {
   useEffect(() => {
     hermesClient.getConfig().then(cfg => {
       setGeminiConfigured(cfg.geminiConfigured);
+      setKimiConfigured(cfg.kimiConfigured ?? false);
     }).catch(() => {});
   }, []);
 
@@ -204,7 +206,10 @@ export default function App() {
   };
 
   const handleApiConfigured = () => {
-    setGeminiConfigured(true);
+    hermesClient.getConfig().then(cfg => {
+      setGeminiConfigured(cfg.geminiConfigured);
+      setKimiConfigured(cfg.kimiConfigured ?? false);
+    }).catch(() => {});
   };
 
   const handleVoiceAgentCall = (agentId: string) => {
@@ -260,28 +265,28 @@ export default function App() {
                 <p className="text-[8px] text-slate-500 uppercase tracking-widest mt-1">{t('app.statusLive')}</p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={toggleLang}
-                title={t('lang.tooltip')}
-                className="text-[10px] font-mono font-bold text-slate-400 hover:text-cyber-cyan bg-slate-900/60 hover:bg-slate-800 border border-slate-800 hover:border-cyber-cyan/40 px-2 py-1 rounded transition"
-              >
-                {t('lang.toggle')}
-              </button>
-              <button
-                onClick={() => setShowApiKeyModal(true)}
-                title={geminiConfigured ? 'Gemini API configured' : 'Configure Gemini API key'}
-                className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg transition text-[10px] font-mono font-bold ${
-                  geminiConfigured
-                    ? 'text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30'
-                    : 'text-amber-400 hover:text-cyber-cyan bg-slate-900/60 hover:bg-slate-800 border border-slate-800 hover:border-cyber-cyan/40'
-                }`}
-              >
-                <KeyRound className="w-3 h-3" />
-                {geminiConfigured ? 'API OK' : 'API Key'}
-              </button>
-              <div className={`w-2 h-2 rounded-full animate-pulse ${geminiConfigured ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-            </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={toggleLang}
+                  title={t('lang.tooltip')}
+                  className="text-[10px] font-mono font-bold text-slate-400 hover:text-cyber-cyan bg-slate-900/60 hover:bg-slate-800 border border-slate-800 hover:border-cyber-cyan/40 px-2 py-1 rounded transition"
+                >
+                  {t('lang.toggle')}
+                </button>
+                <button
+                  onClick={() => setShowApiKeyModal(true)}
+                  title={geminiConfigured || kimiConfigured ? 'API configured' : 'Configure API key'}
+                  className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg transition text-[10px] font-mono font-bold ${
+                    geminiConfigured || kimiConfigured
+                      ? 'text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30'
+                      : 'text-amber-400 hover:text-cyber-cyan bg-slate-900/60 hover:bg-slate-800 border border-slate-800 hover:border-cyber-cyan/40'
+                  }`}
+                >
+                  <KeyRound className="w-3 h-3" />
+                  {geminiConfigured && kimiConfigured ? 'All OK' : geminiConfigured || kimiConfigured ? 'API OK' : 'API Key'}
+                </button>
+                <div className={`w-2 h-2 rounded-full animate-pulse ${geminiConfigured || kimiConfigured ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+              </div>
           </div>
 
           {/* Workspaces Section */}

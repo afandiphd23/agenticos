@@ -6,11 +6,26 @@ import 'dotenv/config';
 const app = express();
 const PORT = Number(process.env.PORT) || 3001;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
+const MOONSHOT_API_KEY = process.env.MOONSHOT_API_KEY || '';
 
 app.use(cors({
   origin: process.env.CORS_ORIGIN || (process.env.VERCEL ? '*' : 'http://localhost:3000'),
 }));
 app.use(express.json());
+
+type Provider = 'gemini' | 'kimi';
+
+interface ProviderState {
+  configured: boolean;
+  apiKey: string;
+}
+
+const providerState: Record<Provider, ProviderState> = {
+  gemini: { configured: !!GEMINI_API_KEY, apiKey: GEMINI_API_KEY },
+  kimi: { configured: !!MOONSHOT_API_KEY, apiKey: MOONSHOT_API_KEY },
+};
+
+const KIMI_BASE_URL = 'https://api.moonshot.cn/v1';
 
 let genAI: GoogleGenAI | null = null;
 if (GEMINI_API_KEY) {
@@ -43,14 +58,14 @@ const agentSystemPrompts: Record<string, string> = {
 
 const AGENT_MODELS: Record<string, string> = {
   'master-planner': 'gemini-3.5-flash',
-  claude: 'gemini-3.5-flash',
+  claude: 'kimi-k3.0',
   gemini: 'gemini-3.5-flash',
   hermes: 'gemini-3.1-flash-lite',
   openclair: 'gemini-3.1-flash-lite',
   antigravity: 'gemini-3.5-flash',
   codex: 'gemini-3.1-flash-lite',
   'freeclaude': 'gemini-3.1-flash-lite',
-  reasonix: 'gemini-3.5-flash',
+  reasonix: 'kimi-k3.0',
   opencode: 'gemini-3.5-flash',
   'open-design': 'gemini-3.1-flash-lite',
   nexus: 'gemini-3.1-flash-lite',
@@ -62,9 +77,19 @@ const AGENT_MODELS: Record<string, string> = {
   pulse: 'gemini-3.1-flash-lite',
   mirage: 'gemini-3.1-flash-lite',
   hive: 'gemini-3.5-flash',
-  makmal: 'gemini-3.1-flash-lite',
+  makmal: 'kimi-k3.0',
 };
 const DEFAULT_MODEL = 'gemini-3.5-flash';
+
+const MODEL_PROVIDER: Record<string, Provider> = {
+  'gemini-3.5-flash': 'gemini',
+  'gemini-3.1-flash-lite': 'gemini',
+  'kimi-k3.0': 'kimi',
+};
+
+function getModelProvider(model: string): Provider {
+  return MODEL_PROVIDER[model] || (model.startsWith('kimi') ? 'kimi' : 'gemini');
+}
 
 const AGENT_CONNECTIONS: Record<string, string[]> = {
   'master-planner': ['claude', 'gemini', 'reasonix'],
@@ -119,6 +144,46 @@ function recordTelemetry(agentId: string, latency: number, tokensUsed: number, m
   agentTelemetry.set(agentId, existing);
 }
 
+async function callKimi(
+  model: string,
+  systemPrompt: string,
+  prompt: string,
+  temperature: number,
+  maxTokens: number
+): Promise<{ content: string; tokensUsed: number }> {
+  const state = providerState.kimi;
+  if (!state.configured || !state.apiKey) {
+    throw new Error('Kimi API key not configured');
+  }
+
+  const res = await fetch(`${KIMI_BASE_URL}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${state.apiKey}`,
+    },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: prompt },
+      ],
+      temperature,
+      max_tokens: maxTokens ?? 2048,
+    }),
+  });
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => 'Unknown error');
+    throw new Error(`Kimi API error ${res.status}: ${text}`);
+  }
+
+  const data = await res.json();
+  const content = data.choices?.[0]?.message?.content || 'No response generated.';
+  const tokensUsed = data.usage?.total_tokens || Math.ceil(content.length / 4);
+  return { content, tokensUsed };
+}
+
 async function callAgent(
   agentId: string,
   prompt: string,
@@ -128,10 +193,21 @@ async function callAgent(
 ): Promise<{ agentId: string; content: string; model: string; latency: number; tokensUsed: number; error: string | null }> {
   const effectiveSystemPrompt = systemPrompt || agentSystemPrompts[agentId] || 'You are an AI agent executing tasks. Respond helpfully and concisely.';
   const model = AGENT_MODELS[agentId] || DEFAULT_MODEL;
+  const provider = getModelProvider(model);
   const startTime = Date.now();
 
-  if (genAI) {
-    try {
+  try {
+    let content: string;
+    let tokensUsed: number;
+
+    if (provider === 'kimi') {
+      const result = await callKimi(model, effectiveSystemPrompt, prompt, temperature, maxTokens);
+      content = result.content;
+      tokensUsed = result.tokensUsed;
+    } else {
+      if (!genAI) {
+        throw new Error('Gemini API key not configured');
+      }
       const chat = genAI.chats.create({
         model,
         config: {
@@ -142,21 +218,17 @@ async function callAgent(
         history: [],
       });
       const result = await chat.sendMessage({ message: prompt });
-      const content = result.text || 'No response generated.';
-      const latency = Date.now() - startTime;
-      const tokensUsed = Math.ceil(content.length / 4);
-      recordTelemetry(agentId, latency, tokensUsed, model, content, null);
-      return { agentId, content, model, latency, tokensUsed, error: null };
-    } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : String(err);
-      recordTelemetry(agentId, 0, 0, model, '', errorMsg);
-      return { agentId, content: '', model, latency: 0, tokensUsed: 0, error: errorMsg };
+      content = result.text || 'No response generated.';
+      tokensUsed = Math.ceil(content.length / 4);
     }
-  } else {
+
     const latency = Date.now() - startTime;
-    const content = `[Hermes Dispatch] No Gemini API key configured. Using offline dispatch for ${agentId}.\n\nProcessed directive: "${prompt}"\nSystem: ${effectiveSystemPrompt.slice(0, 80)}...\nCompleted in ${latency}ms (offline mode).`;
-    recordTelemetry(agentId, latency, 0, 'hermes-offline', content, null);
-    return { agentId, content, model: 'hermes-offline', latency, tokensUsed: 0, error: null };
+    recordTelemetry(agentId, latency, tokensUsed, model, content, null);
+    return { agentId, content, model, latency, tokensUsed, error: null };
+  } catch (err) {
+    const errorMsg = err instanceof Error ? err.message : String(err);
+    recordTelemetry(agentId, 0, 0, model, '', errorMsg);
+    return { agentId, content: '', model, latency: 0, tokensUsed: 0, error: errorMsg };
   }
 }
 
@@ -232,13 +304,28 @@ app.get('/api/hermes/telemetry', (_req, res) => {
 
 app.post('/api/hermes/configure', (req, res) => {
   try {
-    const { apiKey } = req.body;
+    const { apiKey, provider } = req.body;
     if (!apiKey) {
       res.status(400).json({ error: 'apiKey is required' });
       return;
     }
-    genAI = new GoogleGenAI({ apiKey });
-    res.json({ status: 'configured', geminiConfigured: true });
+    const targetProvider: Provider = provider === 'kimi' ? 'kimi' : 'gemini';
+
+    if (targetProvider === 'kimi') {
+      providerState.kimi.apiKey = apiKey;
+      providerState.kimi.configured = true;
+    } else {
+      providerState.gemini.apiKey = apiKey;
+      providerState.gemini.configured = true;
+      genAI = new GoogleGenAI({ apiKey });
+    }
+
+    res.json({
+      status: 'configured',
+      provider: targetProvider,
+      geminiConfigured: !!genAI,
+      kimiConfigured: providerState.kimi.configured,
+    });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error('Configure error:', msg);
@@ -249,15 +336,17 @@ app.post('/api/hermes/configure', (req, res) => {
 app.get('/api/hermes/config', (_req, res) => {
   res.json({
     geminiConfigured: !!genAI,
-    status: genAI ? 'configured' : 'not_configured',
+    kimiConfigured: providerState.kimi.configured,
+    status: (genAI || providerState.kimi.configured) ? 'configured' : 'not_configured',
   });
 });
 
 app.get('/api/hermes/health', (_req, res) => {
   res.json({
-    status: genAI ? 'online' : 'online (offline mode)',
+    status: (genAI || providerState.kimi.configured) ? 'online' : 'online (offline mode)',
     uptime: process.uptime(),
     geminiConfigured: !!genAI,
+    kimiConfigured: providerState.kimi.configured,
   });
 });
 

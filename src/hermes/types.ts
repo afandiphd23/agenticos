@@ -32,6 +32,8 @@ export interface AgentResponse {
   tokensUsed: number;
 }
 
+export type ApiProvider = 'gemini' | 'kimi';
+
 export interface HermesPulse {
   agentId: string;
   status: 'idle' | 'running' | 'paused' | 'failed' | 'success';

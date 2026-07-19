@@ -1,4 +1,4 @@
-import type { AgentResponse, AgentDirective, HermesMessage, HermesPulse } from './types';
+import type { AgentResponse, AgentDirective, HermesMessage, HermesPulse, ApiProvider } from './types';
 
 const API_BASE = import.meta.env.VITE_HERMES_API_URL || '/api/hermes';
 
@@ -40,13 +40,13 @@ export const hermesClient = {
   health: (): Promise<{ status: string; uptime: number }> =>
     request('/health'),
 
-  configure: (apiKey: string): Promise<{ status: string; geminiConfigured: boolean }> =>
+  configure: (apiKey: string, provider?: ApiProvider): Promise<{ status: string; geminiConfigured: boolean; kimiConfigured: boolean; provider: string }> =>
     request('/configure', {
       method: 'POST',
-      body: JSON.stringify({ apiKey }),
+      body: JSON.stringify({ apiKey, provider: provider || 'gemini' }),
     }),
 
-  getConfig: (): Promise<{ geminiConfigured: boolean; status: string }> =>
+  getConfig: (): Promise<{ geminiConfigured: boolean; kimiConfigured: boolean; status: string }> =>
     request('/config'),
 
   streamDispatch: (
