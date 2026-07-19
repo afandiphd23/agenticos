@@ -120,19 +120,19 @@ export default function JarvisOrb({ status, audioLevel, transcript, responseText
           className="fixed bottom-24 left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-3 pointer-events-none"
         >
           {/* Canvas orb */}
-          <div className="relative w-48 h-48">
+          <div className="relative w-80 h-80">
             <canvas
               ref={canvasRef}
               className="w-full h-full"
-              style={{ width: 192, height: 192 }}
+              style={{ width: 320, height: 320 }}
             />
             {/* Status icon overlay */}
             <div className="absolute inset-0 flex items-center justify-center">
-              {status === 'idle' && <Waves className="w-5 h-5 text-cyan-400/60" />}
-              {status === 'listening' && <Mic className="w-5 h-5 text-cyan-400 animate-pulse" />}
-              {status === 'processing' && <Brain className="w-5 h-5 text-yellow-400 animate-spin" />}
-              {status === 'success' && <Zap className="w-5 h-5 text-emerald-400" />}
-              {status === 'error' && <Zap className="w-5 h-5 text-red-400" />}
+              {status === 'idle' && <Waves className="w-8 h-8 text-cyan-400/60" />}
+              {status === 'listening' && <Mic className="w-8 h-8 text-cyan-400 animate-pulse" />}
+              {status === 'processing' && <Brain className="w-8 h-8 text-yellow-400 animate-spin" />}
+              {status === 'success' && <Zap className="w-8 h-8 text-emerald-400" />}
+              {status === 'error' && <Zap className="w-8 h-8 text-red-400" />}
             </div>
           </div>
 
