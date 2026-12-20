@@ -16,7 +16,7 @@ export const I18nContext = createContext<I18nContextValue>({
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLang] = useState<Lang>(() => {
     const saved = localStorage.getItem('app-lang');
-    return saved === 'ms' ? 'ms' : 'en';
+    return saved === 'en' ? 'en' : 'ms'; // BM lalai untuk Dr
   });
 
   useEffect(() => {

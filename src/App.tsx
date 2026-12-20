@@ -33,6 +33,7 @@ import CostsPane from './components/CostsPane';
 import AgentWorkspace from './components/AgentWorkspace';
 import ApiKeyModal from './components/ApiKeyModal';
 import JarvisWake from './components/JarvisWake';
+import DesktopShell from './components/DesktopShell';
 import {
   CommandPalette, ToastFeed, QuickLaunch, ShortcutsHelp, ExportButtons,
   useKlClock, exportReport, simulatedEvent, ACCENTS, applyAccent, savedAccent,
@@ -101,6 +102,7 @@ export default function App() {
   const [geminiConfigured, setGeminiConfigured] = useState(false);
   const [kimiConfigured, setKimiConfigured] = useState(false);
   const [freeAiActive, setFreeAiActive] = useState(false);
+  const [desktop, setDesktop] = useState(true);
 
   // Real-time active status & health telemetry fluctuation loop
   useEffect(() => {
@@ -198,6 +200,8 @@ export default function App() {
     return () => { clearTimeout(first); clearInterval(id); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang]);
+
+  useEffect(() => { if (activeSpecialistId) setDesktop(false); }, [activeSpecialistId]);
 
   // Status Handlers
   const handleUpdateAgentStatus = (agentId: string, status: Agent['status']) => {
@@ -311,6 +315,8 @@ export default function App() {
       label: a.name, hint: `${a.status} · ${a.health}%`,
       run: () => { setActiveSpecialistId(a.id); setSelectedAgentId(a.id); },
     })),
+    { id: 'act-desktop', group: lang === 'ms' ? 'Desktop' : 'Desktop', label: lang === 'ms' ? 'Pergi ke Desktop' : 'Go to Desktop', run: () => setDesktop(true) },
+    { id: 'act-mission', group: lang === 'ms' ? 'Desktop' : 'Desktop', label: 'Mission Control', run: () => setDesktop(false) },
     { id: 'act-export-json', group: lang === 'ms' ? 'Tindakan' : 'Action', label: lang === 'ms' ? 'Eksport laporan JSON' : 'Export JSON report', run: () => exportReport('json', agents, builds, issues) },
     { id: 'act-export-csv', group: lang === 'ms' ? 'Tindakan' : 'Action', label: lang === 'ms' ? 'Eksport laporan CSV' : 'Export CSV report', run: () => exportReport('csv', agents, builds, issues) },
     { id: 'act-help', group: lang === 'ms' ? 'Tindakan' : 'Action', label: lang === 'ms' ? 'Pintasan papan kekunci' : 'Keyboard shortcuts', hint: '?', run: () => setHelpOpen(true) },
@@ -318,7 +324,7 @@ export default function App() {
   ];
 
   return (
-    <div className="flex h-screen w-screen bg-cyber-bg text-slate-100 overflow-hidden font-sans select-none">
+    <div className="flex h-screen w-screen bg-cyber-bg text-slate-100 overflow-hidden font-sans select-none pb-14">
       
       {/* =========================================================================
           COLUMN A: LEFT MOST MASTER SIDEBAR (Navigation Hub)
@@ -976,6 +982,14 @@ export default function App() {
       />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} items={paletteItems} lang={lang} />
       <ShortcutsHelp open={helpOpen} onClose={() => setHelpOpen(false)} lang={lang} />
+      <DesktopShell
+        lang={lang} agents={agents} desktop={desktop} setDesktop={setDesktop}
+        accent={accent} setAccent={setAccent} toggleLang={toggleLang}
+        freeAiActive={freeAiActive} onPalette={() => setPaletteOpen(true)}
+        onExport={f => exportReport(f, agents, builds, issues)}
+        onOpenAgent={id => { setActiveSpecialistId(id); setSelectedAgentId(id); }}
+        toastCount={toasts.length}
+      />
       <ToastFeed toasts={toasts} lang={lang} onDismiss={id => setToasts(prev => prev.filter(x => x.id !== id))} />
     </div>
   );

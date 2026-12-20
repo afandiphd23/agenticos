@@ -120,7 +120,7 @@ export interface Toast { id: number; text: string; time: string; }
 export function ToastFeed({ toasts, lang, onDismiss }: { toasts: Toast[]; lang: Lang; onDismiss: (id: number) => void }) {
   if (toasts.length === 0) return null;
   return (
-    <div className="fixed bottom-4 right-4 z-[80] w-80 max-w-[calc(100vw-2rem)] space-y-2 font-mono">
+    <div className="fixed bottom-[4.5rem] right-4 z-[80] w-80 max-w-[calc(100vw-2rem)] space-y-2 font-mono">
       {toasts.map(t => (
         <div key={t.id} className="bg-[#03282b]/95 border border-cyber-cyan/30 rounded-xl px-3 py-2.5 shadow-lg flex gap-2 items-start">
           <Bell className="w-3.5 h-3.5 text-cyber-cyan shrink-0 mt-0.5" />
