@@ -1,0 +1,5 @@
+deploy:
+  - export DEPLOYPATH=/home12/kliacust/public_html/os/
+  - /bin/mkdir -p $DEPLOYPATH/assets
+  - /bin/cp dist/index.html $DEPLOYPATH
+  - /bin/cp dist/assets/* $DEPLOYPATH/assets/
