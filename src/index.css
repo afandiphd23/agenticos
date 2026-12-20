@@ -6,11 +6,18 @@
   --font-display: "Space Grotesk", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  /* Custom Neon/Cyberpunk Palette - Immersive UI Theme */
-  --color-cyber-bg: #021f22;
-  --color-cyber-side: rgba(2, 31, 34, 0.5);
-  --color-cyber-panel: #03282b;
-  --color-cyber-panel-light: #0b3c40;
+  /* Palet navy/teal lembut — latar BUKAN hitam (permintaan pengguna),
+     kekal rasa cyber dengan kontras teks yang selesa dibaca. */
+  --color-cyber-bg: #0a2438;
+  --color-cyber-side: rgba(13, 42, 61, 0.72);
+  --color-cyber-panel: #10334d;
+  --color-cyber-panel-light: #17425f;
+  /* Kelas slate gelap dalam komponen dipetakan semula kepada navy/teal
+     supaya tiada permukaan hitam pekat (slate-950/900 asal). */
+  --color-slate-950: #0d2a3f;
+  --color-slate-900: #143650;
+  --color-slate-800: #1d435f;
+  --color-slate-700: #2a5573;
   --color-cyber-cyan: #06b6d4;
   --color-cyber-teal: #14b8a6;
   --color-cyber-pink: #ec4899;
@@ -23,7 +30,8 @@
 /* Custom utility classes and animations */
 @layer base {
   body {
-    background-color: var(--color-cyber-bg);
+    background: linear-gradient(135deg, #0a2438 0%, #0d3049 45%, #0b3a3f 100%);
+    background-attachment: fixed;
     color: #f1f5f9;
     font-family: var(--font-sans);
     letter-spacing: -0.011em;
@@ -67,7 +75,7 @@
 
 /* Grid background */
 .circuit-grid {
-  background-image: radial-gradient(#1e293b 1px, transparent 1px);
+  background-image: radial-gradient(rgba(45, 212, 191, 0.14) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 

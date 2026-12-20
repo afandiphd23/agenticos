@@ -100,6 +100,7 @@ export default function App() {
   useEffect(() => { applyAccent(accent); }, [accent]);
   const [geminiConfigured, setGeminiConfigured] = useState(false);
   const [kimiConfigured, setKimiConfigured] = useState(false);
+  const [freeAiActive, setFreeAiActive] = useState(false);
 
   // Real-time active status & health telemetry fluctuation loop
   useEffect(() => {
@@ -137,6 +138,7 @@ export default function App() {
     hermesClient.getConfig().then(cfg => {
       setGeminiConfigured(cfg.geminiConfigured);
       setKimiConfigured(cfg.kimiConfigured ?? false);
+      setFreeAiActive(cfg.provider === 'pollinations-free');
     }).catch(() => {});
   }, []);
 
@@ -252,6 +254,7 @@ export default function App() {
     hermesClient.getConfig().then(cfg => {
       setGeminiConfigured(cfg.geminiConfigured);
       setKimiConfigured(cfg.kimiConfigured ?? false);
+      setFreeAiActive(cfg.provider === 'pollinations-free');
     }).catch(() => {});
   };
 
@@ -323,7 +326,7 @@ export default function App() {
       <aside className="w-64 bg-cyber-side backdrop-blur-xl border-r border-slate-800/60 flex flex-col justify-between shrink-0 font-mono">
         <div className="flex flex-col">
           {/* Brand Logo & Header */}
-          <div className="px-5 py-5 flex items-center justify-between border-b border-slate-800/60 bg-[#020617]/50">
+          <div className="px-5 py-5 flex items-center justify-between border-b border-slate-800/60 bg-[#0d2a3f]/50">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-[0_0_15px_rgba(6,182,212,0.4)] shrink-0">
                 <svg viewBox="0 0 24 24" className="w-5 h-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
@@ -343,7 +346,7 @@ export default function App() {
                 </button>
                 <button
                   onClick={() => setShowApiKeyModal(true)}
-                  title={geminiConfigured || kimiConfigured ? 'API configured' : 'Configure API key'}
+                  title={geminiConfigured || kimiConfigured ? 'API configured' : freeAiActive ? 'AI Percuma Aktif (Pollinations) — klik untuk tambah kunci API pilihan' : 'Configure API key'}
                   className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg transition text-[10px] font-mono font-bold ${
                     geminiConfigured || kimiConfigured
                       ? 'text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30'
@@ -351,9 +354,9 @@ export default function App() {
                   }`}
                 >
                   <KeyRound className="w-3 h-3" />
-                  {geminiConfigured && kimiConfigured ? 'All OK' : geminiConfigured || kimiConfigured ? 'API OK' : 'API Key'}
+                  {geminiConfigured && kimiConfigured ? 'All OK' : geminiConfigured || kimiConfigured ? 'API OK' : freeAiActive ? 'AI Percuma' : 'API Key'}
                 </button>
-                <div className={`w-2 h-2 rounded-full animate-pulse ${geminiConfigured || kimiConfigured ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+                <div className={`w-2 h-2 rounded-full animate-pulse ${geminiConfigured || kimiConfigured || freeAiActive ? 'bg-emerald-400' : 'bg-amber-400'}`} />
               </div>
           </div>
 
@@ -672,7 +675,12 @@ export default function App() {
           <span className="text-slate-500">
             {agents.filter(a => a.status === 'running').length}/{agents.length} {lang === 'ms' ? 'ejen berjalan' : 'agents running'} ·{' '}
             {issues.filter(i => i.status !== 'resolved').length} {lang === 'ms' ? 'isu terbuka' : 'open issues'} ·{' '}
-            <span className="text-amber-400">{lang === 'ms' ? 'data simulasi' : 'simulated data'}</span>
+            <span className="text-amber-400">{lang === 'ms' ? 'data papan pemuka simulasi' : 'simulated dashboard data'}</span>
+            {freeAiActive && (
+              <span className="ml-2 text-emerald-400 font-bold" title={lang === 'ms' ? 'Semua ejen boleh jawab dengan AI percuma Pollinations tanpa kunci. Had kadar perkhidmatan percuma mungkin melambatkan jawapan.' : 'All agents can reply via free Pollinations AI, no key needed. Free-service rate limits may delay replies.'}>
+                ● {lang === 'ms' ? 'AI Percuma Aktif (Pollinations) — had kadar mungkin melambatkan jawapan' : 'Free AI Active (Pollinations) — rate limits may delay replies'}
+              </span>
+            )}
           </span>
           <span className="flex-1" />
           <button onClick={() => setPaletteOpen(true)} className="flex items-center gap-1.5 bg-slate-950 border border-slate-800 hover:border-cyber-cyan/50 px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition">
@@ -923,7 +931,7 @@ export default function App() {
                 </div>
 
                 {/* terminal feedback mock */}
-                <div className="flex-1 p-4 overflow-y-auto space-y-3 text-xs leading-relaxed bg-[#050811]">
+                <div className="flex-1 p-4 overflow-y-auto space-y-3 text-xs leading-relaxed bg-[#0d2a3f]">
                   <p className="text-slate-500"># Initializing workspace dependencies check against remote repositories...</p>
                   <p className="text-cyber-green">✓ Installed express framework packages seamlessly (v4.21.2)</p>
                   <p className="text-cyber-green">✓ Bound development runtime on host range 0.0.0.0 and Ingress Port 3000</p>

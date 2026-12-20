@@ -562,7 +562,7 @@ export default function AgentWorkspace({
         </div>
 
         {/* Real logs stream and chats combined */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 font-mono text-xs bg-[#050811] scrollbar-thin">
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 font-mono text-xs bg-[#0d2a3f] scrollbar-thin">
           {messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-slate-500 py-16 space-y-3">
               <div className="w-10 h-10 rounded-full bg-slate-900 border border-slate-850 flex items-center justify-center text-slate-600 animate-pulse">

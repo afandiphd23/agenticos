@@ -130,7 +130,7 @@ export default function BuildsPane({ builds, onTriggerBuild }: BuildsPaneProps) 
             </div>
 
             {/* Terminal Body */}
-            <div className="flex-1 overflow-y-auto p-4 font-mono text-[11px] text-slate-400 space-y-2 leading-relaxed bg-[#050811] scrollbar-thin">
+            <div className="flex-1 overflow-y-auto p-4 font-mono text-[11px] text-slate-400 space-y-2 leading-relaxed bg-[#0d2a3f] scrollbar-thin">
               <div className="text-slate-600 border-b border-slate-900 pb-2 mb-2">
                 {t('builds.metadataHeader')}
                 <br />

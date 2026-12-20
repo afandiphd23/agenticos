@@ -524,7 +524,7 @@ export default function GraphView({
     <div className="w-full h-full flex flex-col lg:flex-row gap-4 overflow-hidden">
       
       {/* Visual Canvas Panel */}
-      <div className="flex-1 min-h-[350px] lg:h-full bg-[#030816] rounded-2xl border border-slate-800/40 relative flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-[350px] lg:h-full bg-[#0d2a3f] rounded-2xl border border-slate-800/40 relative flex flex-col overflow-hidden">
         
         {/* Header Overlay */}
         <div className="absolute top-4 left-6 z-10 pointer-events-none">
