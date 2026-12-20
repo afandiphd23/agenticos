@@ -33,6 +33,11 @@ import CostsPane from './components/CostsPane';
 import AgentWorkspace from './components/AgentWorkspace';
 import ApiKeyModal from './components/ApiKeyModal';
 import JarvisWake from './components/JarvisWake';
+import {
+  CommandPalette, ToastFeed, QuickLaunch, ShortcutsHelp, ExportButtons,
+  useKlClock, exportReport, simulatedEvent, ACCENTS, applyAccent, savedAccent,
+  type PaletteItem, type Toast,
+} from './components/OsEnhance';
 
 // Subtle heartbeat color shift and timing based on health score
 const getHeartbeatStyles = (health: number) => {
@@ -86,6 +91,13 @@ export default function App() {
   // When clicking an Agent in the master sidebar list, we route directly to its specialized console Workspace!
   const [activeSpecialistId, setActiveSpecialistId] = useState<string | null>(null);
   const [showApiKeyModal, setShowApiKeyModal] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [accent, setAccent] = useState<string>(() => savedAccent());
+  const kl = useKlClock();
+  useEffect(() => { applyAccent(accent); }, [accent]);
   const [geminiConfigured, setGeminiConfigured] = useState(false);
   const [kimiConfigured, setKimiConfigured] = useState(false);
 
@@ -153,6 +165,37 @@ export default function App() {
     }, 3000);
     return () => clearInterval(timer);
   }, []);
+
+  // Pintasan papan kekunci: Ctrl+K palet, ? bantuan, Alt+1..7 tab
+  useEffect(() => {
+    const tabs: TabId[] = ['org', 'graph', 'builds', 'issues', 'active', 'dashboard', 'costs'];
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaletteOpen(o => !o); }
+      else if (e.key === 'Escape') { setPaletteOpen(false); setHelpOpen(false); }
+      else if (!typing && e.key === '?') { e.preventDefault(); setHelpOpen(o => !o); }
+      else if (e.altKey && /^[1-7]$/.test(e.key)) {
+        e.preventDefault();
+        setActiveSpecialistId(null); setActiveWorkspace('mission'); setActiveTab(tabs[Number(e.key) - 1]);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Suapan notifikasi peristiwa ejen (simulasi, dilabel jelas)
+  useEffect(() => {
+    const push = () => setToasts(prev => [...prev.slice(-3), {
+      id: Date.now() + Math.random(),
+      text: simulatedEvent(agents, lang),
+      time: new Intl.DateTimeFormat('ms-MY', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()),
+    }]);
+    const first = setTimeout(push, 6000);
+    const id = setInterval(push, 20000);
+    return () => { clearTimeout(first); clearInterval(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang]);
 
   // Status Handlers
   const handleUpdateAgentStatus = (agentId: string, status: Agent['status']) => {
@@ -245,6 +288,31 @@ export default function App() {
   const filteredProjects = currentProjectFilter 
     ? issues.filter(i => i.project === currentProjectFilter)
     : issues;
+
+  const visibleAgents = agents.filter(a =>
+    (statusFilter === 'all' || a.status === statusFilter) &&
+    (!searchQuery || `${a.name} ${a.role} ${a.model} ${a.status}`.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+
+  const paletteItems: PaletteItem[] = [
+    ...(['org', 'graph', 'builds', 'issues', 'active', 'dashboard', 'costs'] as TabId[]).map((tab, i) => ({
+      id: `tab-${tab}`, group: lang === 'ms' ? 'Panel' : 'Pane',
+      label: tab === 'org' ? t('tab.orgChart') : tab === 'graph' ? t('tab.graphView') : t(`tab.${tab}` as any),
+      hint: `Alt+${i + 1}`,
+      run: () => { setActiveSpecialistId(null); setActiveWorkspace('mission'); setActiveTab(tab); },
+    })),
+    { id: 'ws-paperclip', group: lang === 'ms' ? 'Ruang kerja' : 'Workspace', label: 'Paperclip DB', run: () => { setActiveSpecialistId(null); setActiveWorkspace('paperclip'); } },
+    { id: 'ws-mastermind', group: lang === 'ms' ? 'Ruang kerja' : 'Workspace', label: t('app.agentMastermind'), run: () => { setActiveSpecialistId(null); setActiveWorkspace('mastermind'); } },
+    ...agents.map(a => ({
+      id: `agent-${a.id}`, group: lang === 'ms' ? 'Ejen' : 'Agent',
+      label: a.name, hint: `${a.status} · ${a.health}%`,
+      run: () => { setActiveSpecialistId(a.id); setSelectedAgentId(a.id); },
+    })),
+    { id: 'act-export-json', group: lang === 'ms' ? 'Tindakan' : 'Action', label: lang === 'ms' ? 'Eksport laporan JSON' : 'Export JSON report', run: () => exportReport('json', agents, builds, issues) },
+    { id: 'act-export-csv', group: lang === 'ms' ? 'Tindakan' : 'Action', label: lang === 'ms' ? 'Eksport laporan CSV' : 'Export CSV report', run: () => exportReport('csv', agents, builds, issues) },
+    { id: 'act-help', group: lang === 'ms' ? 'Tindakan' : 'Action', label: lang === 'ms' ? 'Pintasan papan kekunci' : 'Keyboard shortcuts', hint: '?', run: () => setHelpOpen(true) },
+    { id: 'act-lang', group: lang === 'ms' ? 'Tindakan' : 'Action', label: lang === 'ms' ? 'Tukar bahasa / Switch language' : 'Switch language / Tukar bahasa', run: toggleLang },
+  ];
 
   return (
     <div className="flex h-screen w-screen bg-cyber-bg text-slate-100 overflow-hidden font-sans select-none">
@@ -342,9 +410,28 @@ export default function App() {
 
           {/* Agents Master Checklist Section */}
           <div className="px-4 py-3">
-            <span className="block text-[10px] text-slate-500 uppercase tracking-widest font-bold mb-2 px-1">{t('app.agents')}</span>
+            <span className="block text-[10px] text-slate-500 uppercase tracking-widest font-bold mb-2 px-1">
+              {t('app.agents')} <span className="text-cyber-cyan">({visibleAgents.length}/{agents.length})</span>
+            </span>
+            <div className="relative mb-2">
+              <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
+              <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+                placeholder={lang === 'ms' ? 'Cari ejen, peranan, model…' : 'Search agent, role, model…'}
+                className="w-full bg-slate-900 border border-slate-800/80 rounded-lg pl-8 pr-3 py-1.5 text-[11px] text-slate-300 placeholder-slate-500 focus:outline-none focus:border-cyber-cyan/40" />
+            </div>
+            <div className="flex flex-wrap gap-1 mb-2">
+              {['all', 'running', 'idle', 'failed', 'success', 'paused'].map(st => (
+                <button key={st} onClick={() => setStatusFilter(st)}
+                  className={`text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-full border transition ${statusFilter === st ? 'bg-cyber-cyan/15 border-cyber-cyan/50 text-cyber-cyan' : 'border-slate-800 text-slate-500 hover:text-slate-300'}`}>
+                  {st === 'all' ? (lang === 'ms' ? 'Semua' : 'All') : st}
+                </button>
+              ))}
+            </div>
             <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
-              {agents.filter(a => !searchQuery || a.name.toLowerCase().includes(searchQuery.toLowerCase())).map(agent => {
+              {visibleAgents.length === 0 && (
+                <p className="text-[11px] text-slate-500 px-1 py-2">{lang === 'ms' ? 'Tiada ejen sepadan.' : 'No matching agents.'}</p>
+              )}
+              {visibleAgents.map(agent => {
                 const isActive = activeSpecialistId === agent.id;
 
                 return (
@@ -570,6 +657,7 @@ export default function App() {
               ))}
             </div>
           </div>
+          <QuickLaunch lang={lang} />
         </div>
       </section>
 
@@ -577,6 +665,30 @@ export default function App() {
           COLUMN C: RIGHT DYNAMIC CORE CONTENT WORKSPACE
           ========================================================================= */}
       <main className="flex-1 flex flex-col overflow-hidden relative">
+        {/* Jalur status sistem: jam KL langsung + tindakan pantas */}
+        <div className="shrink-0 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 md:px-6 py-2 border-b border-slate-900 bg-slate-950/50 font-mono text-[10px]">
+          <span className="text-white font-bold text-xs tabular-nums">{kl.time} <span className="text-cyber-cyan">MYT</span></span>
+          <span className="text-slate-400 capitalize">{kl.date}</span>
+          <span className="text-slate-500">
+            {agents.filter(a => a.status === 'running').length}/{agents.length} {lang === 'ms' ? 'ejen berjalan' : 'agents running'} ·{' '}
+            {issues.filter(i => i.status !== 'resolved').length} {lang === 'ms' ? 'isu terbuka' : 'open issues'} ·{' '}
+            <span className="text-amber-400">{lang === 'ms' ? 'data simulasi' : 'simulated data'}</span>
+          </span>
+          <span className="flex-1" />
+          <button onClick={() => setPaletteOpen(true)} className="flex items-center gap-1.5 bg-slate-950 border border-slate-800 hover:border-cyber-cyan/50 px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition">
+            <Search className="w-3 h-3" />{lang === 'ms' ? 'Arahan' : 'Commands'} <kbd className="text-slate-600">Ctrl+K</kbd>
+          </button>
+          <ExportButtons lang={lang} onExport={f => exportReport(f, agents, builds, issues)} />
+          <span className="flex items-center gap-1" title={lang === 'ms' ? 'Warna aksen tema' : 'Theme accent colour'}>
+            {ACCENTS.map(a => (
+              <button key={a.id} onClick={() => setAccent(a.value)} aria-label={a.label} title={a.label}
+                className={`w-3.5 h-3.5 rounded-full border transition ${accent === a.value ? 'border-white scale-110' : 'border-transparent opacity-60 hover:opacity-100'}`}
+                style={{ background: a.value }} />
+            ))}
+          </span>
+          <button onClick={() => setHelpOpen(true)} title={lang === 'ms' ? 'Pintasan papan kekunci (?)' : 'Keyboard shortcuts (?)'}
+            className="bg-slate-950 border border-slate-800 hover:border-cyber-cyan/50 px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition">?</button>
+        </div>
 
         {/* Check if specializing in an agent console workspace or viewing global dashboards */}
         {activeSpecialistId ? (
@@ -854,6 +966,9 @@ export default function App() {
         }}
         activeTab={activeTab}
       />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} items={paletteItems} lang={lang} />
+      <ShortcutsHelp open={helpOpen} onClose={() => setHelpOpen(false)} lang={lang} />
+      <ToastFeed toasts={toasts} lang={lang} onDismiss={id => setToasts(prev => prev.filter(x => x.id !== id))} />
     </div>
   );
 }
